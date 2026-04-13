@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  nickname  String?
+  avatar    String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdGames  Game[]  @relation("CreatedGames")
+  joinedGames   Game[]  @relation("JoinedGames")
+  gameRecords   GameRecord[]
+
+  @@map("users")
+}
+
+model Game {
+  id            Int      @id @default(autoincrement())
+  title         String
+  mahjongType   String
+  playerCount   Int
+  address       String
+  description   String?
+  status        String   @default("pending")
+  playTime      DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  creatorId     Int
+  creator       User     @relation("CreatedGames", fields: [creatorId], references: [id])
+
+  players       User[]   @relation("JoinedGames")
+  records       GameRecord[]
+
+  @@map("games")
+}
+
+model GameRecord {
+  id        Int      @id @default(autoincrement())
+  score     Int?
+  result    String?
+  createdAt DateTime @default(now())
+
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+
+  gameId    Int
+  game      Game     @relation(fields: [gameId], references: [id])
+
+  @@map("game_records")
+}

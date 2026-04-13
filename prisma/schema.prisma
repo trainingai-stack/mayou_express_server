@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  username    String   @unique
+  password    String
+  nickname    String?
+  phone       String?  @unique
+  avatar      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 用户创建的组局
+  createdRooms GameRoom[] @relation("CreatedRooms")
+  
+  // 用户参与的组局
+  participations GameParticipant[]
+
+  @@map("users")
+}
+
+model GameRoom {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  
+  // 麻将类型: SICHUAN(四川麻将), GUANGDONG(广东麻将), HUNAN(湖南麻将), etc.
+  mahjongType String
+  
+  // 人数要求: 2, 3, 4
+  maxPlayers  Int      @default(4)
+  
+  // 线下地址
+  address     String
+  longitude   Float?
+  latitude    Float?
+  
+  // 组局时间
+  gameTime    DateTime
+  
+  // 状态: PENDING(待组局), COMPLETED(组局完成), CANCELLED(已取消)
+  status      String   @default("PENDING")
+  
+  // 创建者
+  creatorId   Int
+  creator     User     @relation("CreatedRooms", fields: [creatorId], references: [id])
+  
+  // 参与者
+  participants GameParticipant[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("game_rooms")
+}
+
+model GameParticipant {
+  id        Int      @id @default(autoincrement())
+  roomId    Int
+  room      GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+
+  @@unique([roomId, userId])
+  @@map("game_participants")
+}
